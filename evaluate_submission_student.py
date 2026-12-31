@@ -5,11 +5,17 @@ Loads a saved model (torch.save(model, ...)), runs inference on
 validation or test images, and reports overall accuracy.
 
 Usage:
-    python evaluate_submission_student.py \
-        --model_path  saved_model.pth \
-        --model_file  model.py \
-        --data_dir    dataset/dataset \
-        
+    python evaluate_submission_student.py \\
+        --model_path  roll_no.pth \\
+        --model_file  roll_no.py \\
+        --data_dir    dataset/ \\
+        --valid
+
+Fixes over the distributed copy (see docs/REPORT.md, issue E-1 and E-2): the
+module docstring was never closed (a SyntaxError, so the script could not run),
+and the ``--valid`` flag shown in the assignment README was commented out.
+Scoring is unchanged.
+"""
 
 import argparse
 import csv
@@ -19,20 +25,20 @@ import sys
 
 import torch
 import torch.nn as nn
-from torch.utils.data import Dataset, DataLoader
-from torchvision import transforms
 from PIL import Image
+from torch.utils.data import DataLoader, Dataset
+from torchvision import transforms
 
-
-#  Constants 
-IMG_SIZE   = 224
+#  Constants
+IMG_SIZE = 224
 BATCH_SIZE = 64
-NUM_WORKERS = 4
+NUM_WORKERS = min(4, os.cpu_count() or 1)
 
 
-#  Dataset 
+#  Dataset
 class ImageFolderFlat(Dataset):
     """Load images from a flat directory (no sub-folders, no labels)."""
+
     def __init__(self, img_dir, transform=None):
         self.img_dir = img_dir
         self.transform = transform
@@ -49,14 +55,15 @@ class ImageFolderFlat(Dataset):
         return img, fname
 
 
-#  Helpers 
+#  Helpers
 def get_eval_transform():
-    return transforms.Compose([
-        transforms.Resize((IMG_SIZE, IMG_SIZE)),
-        transforms.ToTensor(),
-        transforms.Normalize(mean=[0.485, 0.456, 0.406],
-                             std=[0.229, 0.224, 0.225]),
-    ])
+    return transforms.Compose(
+        [
+            transforms.Resize((IMG_SIZE, IMG_SIZE)),
+            transforms.ToTensor(),
+            transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
+        ]
+    )
 
 
 def import_model_module(model_file):
@@ -86,6 +93,7 @@ def load_model(model_path, device):
         print(f"ERROR: model file not found: {model_path}")
         sys.exit(1)
 
+    # weights_only=False is required to unpickle a full model: only load files you trust.
     model = torch.load(model_path, map_location=device, weights_only=False)
 
     if not isinstance(model, nn.Module):
@@ -108,26 +116,31 @@ def read_labels(csv_path):
     return gt
 
 
-#  Inference 
+#  Inference
 @torch.no_grad()
-def predict_flat(model, img_dir, device):
+def predict_flat(model, img_dir, device, num_workers=NUM_WORKERS):
     """Run inference on a flat image directory. Returns {filename: pred_label}."""
     transform = get_eval_transform()
     ds = ImageFolderFlat(img_dir, transform=transform)
-    loader = DataLoader(ds, batch_size=BATCH_SIZE, shuffle=False,
-                        num_workers=NUM_WORKERS, pin_memory=True)
+    loader = DataLoader(
+        ds,
+        batch_size=BATCH_SIZE,
+        shuffle=False,
+        num_workers=num_workers,
+        pin_memory=device.type == "cuda",
+    )
     preds = {}
     for images, fnames in loader:
         images = images.to(device)
         outputs = model(images)
         pred_labels = outputs.argmax(dim=1).cpu().tolist()
-        for fname, pred in zip(fnames, pred_labels):
+        for fname, pred in zip(fnames, pred_labels, strict=True):
             preds[fname] = pred
     return preds
 
 
 # Main
-def evaluate(model_path, model_file, data_dir, split="valid", device=None):
+def evaluate(model_path, model_file, data_dir, split="valid", device=None, num_workers=NUM_WORKERS):
     if device is None:
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Device: {device}")
@@ -156,7 +169,7 @@ def evaluate(model_path, model_file, data_dir, split="valid", device=None):
 
     # 5. Run inference
     print(f"Running inference on {split} images...")
-    preds = predict_flat(model, img_dir, device)
+    preds = predict_flat(model, img_dir, device, num_workers=num_workers)
     print(f"  {len(preds)} images processed.")
 
     # 6. Score — only images present in both preds and gt
@@ -175,19 +188,24 @@ def evaluate(model_path, model_file, data_dir, split="valid", device=None):
     return acc
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(
-        description="Evaluate a saved model on the competition dataset."
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Evaluate a saved model on the competition dataset.")
+    parser.add_argument("--model_path", required=True, help="Path to saved model (torch.save(model, path))")
+    parser.add_argument("--model_file", required=True, help="Path to model.py (contains model class definition)")
+    parser.add_argument("--data_dir", required=True, help="Path to dataset dataset root")
+    parser.add_argument(
+        "--valid",
+        action="store_const",
+        const="valid",
+        dest="split",
+        default="valid",
+        help="Evaluate on the validation set (the default)",
     )
-    parser.add_argument("--model_path", required=True,
-                        help="Path to saved model (torch.save(model, path))")
-    parser.add_argument("--model_file", required=True,
-                        help="Path to model.py (contains model class definition)")
-    parser.add_argument("--data_dir", required=True,
-                        help="Path to dataset dataset root")
+    parser.add_argument("--num_workers", type=int, default=NUM_WORKERS, help="DataLoader worker processes")
+    args = parser.parse_args(argv)
 
-    # group.add_argument("--valid", action="store_const", const="valid", dest="split",
-    #                    help="Evaluate on validation set")
-    args = parser.parse_args()
+    return evaluate(args.model_path, args.model_file, args.data_dir, split=args.split, num_workers=args.num_workers)
 
-    evaluate(args.model_path, args.model_file, args.data_dir)
+
+if __name__ == "__main__":
+    main()
