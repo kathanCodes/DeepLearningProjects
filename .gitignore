@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# course data: photographs of real people, not for publication
+/dataset/
+
+# training and audit outputs (models are large; contact sheets show real faces)
+/runs/
+/audit/
+*.pth
+/guidance/
