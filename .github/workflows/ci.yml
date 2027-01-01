@@ -11,13 +11,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      # The 18,332 training images are not needed: the tests build a tiny dataset.
       - uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
-            /*
-            !/dataset/train/
-          sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

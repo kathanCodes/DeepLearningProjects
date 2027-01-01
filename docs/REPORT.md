@@ -49,7 +49,7 @@ The backbone is `torchvision.models.resnet18(weights=None)` with `fc` replaced b
 
 ### 2.2 Technology
 
-PyTorch 2, torchvision, Pillow, NumPy; pytest, Ruff; GitHub Actions (CPU PyTorch, sparse checkout).
+PyTorch 2, torchvision, Pillow, NumPy; pytest, Ruff; GitHub Actions (CPU PyTorch).
 
 ## 3. Features and Current Status
 
@@ -73,7 +73,7 @@ PyTorch 2, torchvision, Pillow, NumPy; pytest, Ruff; GitHub Actions (CPU PyTorch
 | E-5 | `pin_memory=True` and 4 workers are fixed in the evaluation script, which warns on CPU and fails in restricted environments | Script source | `pin_memory` only on CUDA; `--num_workers` option |
 | D-1 | The handout says the images are 256 × 256; all 18,466 are 128 × 128 RGB. The pipeline upsamples them to 224, so a quarter of the compute is spent on interpolated pixels. | `audit.json`: `"sizes": {"128x128": …}` for every split and class | Documented; `--img-size` lets training run at 112 or 128 |
 | D-2 | **Confounded training labels.** By visual inspection of 112 random training images per class, class 0 ("young") is essentially all women and girls, and class 1 ("old") is all men. In the validation set, about 33 of the 70 "young" images are male and about 34 of the 64 "old" images are female: 67 of 134 (50 %) are counter-examples to the gender cue. A model that learned gender would score about 50 % on validation while scoring highly on training data. | Contact sheets from `audit_dataset.py --sheets`; §6.3 | Documented and measured (§6.3). `slice_eval.py` reports accuracy on aligned vs. counter-example slices. Mitigations are discussed in §8 |
-| D-3 | The dataset (photographs of real people, including children) is published in a public repository | `dataset/` | Flagged to the owner; see §7 |
+| D-3 | The dataset (photographs of real people, including children) is published in a public repository | `dataset/` | Removed from the repository and from its git history (January 2027); see §7 |
 | M-1 | The head's `GaussianNoise` and `Dropout(0.5)` regularise only the 512-d features, but the dominant failure mode is *which* features the backbone learns (D-2). Regularising the head does not address it. | §6.3 | Documented; no change to the submitted file |
 
 No train/valid leakage was found:
@@ -157,7 +157,7 @@ Not deployed, for three reasons:
 
 The free Vercel and Render tiers could host a small CPU model, so this is a deliberate choice, not a technical limit.
 
-**Note for the owner:** the course distributed the dataset by link, and this public repository re-publishes it. Consider making the repository private or removing `dataset/`. Git history keeps the images even after removal.
+**Dataset.** The course distributed the images by link, and earlier versions of this public repository re-published them. They were removed from the repository and from its git history in January 2027. `dataset/` is git-ignored, and [SETUP.md](../SETUP.md#get-the-dataset) describes the expected layout.
 
 ## 8. Limitations and Future Work
 

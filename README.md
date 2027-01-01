@@ -7,7 +7,7 @@
 
 Deep Learning (Spring 2026) programming assignment, Kathan Zula (B23CM1063). The task: classify a face photograph as **young (0)** or **old (1)** with a ResNet-18 trained from scratch, scored by accuracy on a hidden test set. The assignment handout is kept unchanged in [docs/ASSIGNMENT.md](docs/ASSIGNMENT.md).
 
-> **About this repository.** It holds the course-provided material (handout, starter notebook, evaluation script, 18,332 training and 134 validation images) and the submitted model definition, [`model_class.py`](model_class.py): ResNet-18 with a Gaussian-noise, BatchNorm, GELU and dropout head. The submitted weights and reports were not committed and are not reproduced here. This upgrade adds a training CLI, a dataset audit, a per-slice evaluation tool, tests and CI. It also fixes the evaluation script, which could not run. The audit answers the handout's hint ("check train and valid images and see if there is some pattern"): **in the training set, age is confounded with gender**. [docs/REPORT.md](docs/REPORT.md) has the evidence and the measurements.
+> **About this repository.** It holds the course-provided handout, starter notebook and evaluation script, and the submitted model definition, [`model_class.py`](model_class.py): ResNet-18 with a Gaussian-noise, BatchNorm, GELU and dropout head. The submitted weights and reports were not committed and are not reproduced here. **The face images are not in the repository:** they are course data showing real people, including minors. Anyone with access to the course data can put it in `dataset/`, which git ignores ([SETUP.md](SETUP.md#get-the-dataset)). This upgrade adds a training CLI, a dataset audit, a per-slice evaluation tool, tests and CI. It also fixes the evaluation script, which could not run. The audit answers the handout's hint ("check train and valid images and see if there is some pattern"): **in the training set, age is confounded with gender**. [docs/REPORT.md](docs/REPORT.md) has the evidence and the measurements.
 
 ## Features
 
@@ -64,15 +64,16 @@ flowchart LR
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu   # or a CUDA build
 pip install -r requirements.txt pytest ruff
-pytest                                                    # 14 tests, no training images needed
+pytest                                                    # 14 tests, no dataset needed
 
+# the rest needs the course data in dataset/
 python audit_dataset.py --data-dir dataset --out audit
 python train.py --out runs/improved --recipe improved      # recommended; GPU recommended
 python evaluate_submission_student.py --model_path runs/improved/b23cm1063.pth \
     --model_file runs/improved/b23cm1063.py --data_dir dataset/ --valid
 ```
 
-All options, sparse cloning without the training images, and troubleshooting are in [SETUP.md](SETUP.md).
+All options, the dataset layout and troubleshooting are in [SETUP.md](SETUP.md).
 
 ## Project structure
 
@@ -86,7 +87,7 @@ All options, sparse cloning without the training images, and troubleshooting are
 ├── audit_dataset.py               # dataset audit
 ├── slice_eval.py                  # per-slice evaluation
 ├── starter_notebook.ipynb         # course starter notebook (unchanged)
-├── dataset/                       # train/0, train/1, valid/, valid_labels.csv (course data)
+├── dataset/                       # course data, not in the repository (git-ignored)
 ├── tests/                         # 14 tests on a generated dataset
 ├── docs/ASSIGNMENT.md             # assignment handout (unchanged)
 ├── docs/REPORT.md                 # academic review report
@@ -102,7 +103,7 @@ All options, sparse cloning without the training images, and troubleshooting are
 - **Recipes:** the improved recipe with mixup and guidance trains end to end, the learning rate decays, and the guidance projection is not saved in the model. Gender-direction removal is checked to be orthogonal, and the code handles both transformers 4 and 5.
 - **Tools:** data helpers and transforms, audit leakage detection (planted duplicate) and contact sheets, slice metrics.
 
-CI runs Ruff and pytest on Python 3.12 with CPU PyTorch. It uses a sparse checkout, so the 550 MB of training images are not downloaded.
+CI runs Ruff and pytest on Python 3.12 with CPU PyTorch. The tests build a small synthetic dataset, so no course data is needed.
 
 ## Deployment
 

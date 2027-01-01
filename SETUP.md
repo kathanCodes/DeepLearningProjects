@@ -6,7 +6,7 @@
 |-------------|-------|
 | Python 3.10 – 3.13 | CI uses 3.12 |
 | PyTorch 2.2+ and torchvision 0.17+ | A CUDA GPU is strongly recommended. On an 8-core CPU, ResNet-18 trains at about 34 images/s at 112 px (so one epoch over 18,332 images takes about 9 min), and 224 px is about 4× slower |
-| Disk | About 600 MB for the repository with its dataset, plus about 45 MB per saved model |
+| Disk | About 560 MB for the dataset, plus about 45 MB per saved model |
 
 ## Install
 
@@ -18,12 +18,19 @@ pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
 pip install -r requirements.txt pytest ruff
 ```
 
-To get the code without the 18,332 training images (for example, to run the tests only):
+The tests need nothing else. Auditing, training and evaluation need the dataset.
 
-```bash
-git clone --filter=blob:none --no-checkout https://github.com/kathanCodes/DeepLearningProjects.git
-cd DeepLearningProjects
-git sparse-checkout set --no-cone '/*' '!/dataset/train/' && git checkout main
+## Get the dataset
+
+The images are course data showing real people, including minors, so they are not published here. Download them from the link the course provides and unpack them into `dataset/` in the repository root. Git ignores that folder; don't commit it.
+
+```
+dataset/
+├── train/
+│   ├── 0/               # young, 9,166 images
+│   └── 1/               # old, 9,166 images
+├── valid/               # 134 images
+└── valid_labels.csv
 ```
 
 ## 1. Audit the data
@@ -89,7 +96,7 @@ python slice_eval.py --model_path runs/improved/b23cm1063.pth --model_file runs/
 ## Tests and lint
 
 ```bash
-pytest                      # 14 tests on a generated 32-px dataset; no training images needed
+pytest                      # 14 tests on a generated 32-px dataset; no course data needed
 ruff check . && ruff format --check .
 ```
 
