@@ -118,7 +118,7 @@ Not deployed. The deliverable is a trained model file evaluated offline by the i
 ## Documentation
 
 - [SETUP.md](SETUP.md): installation, audit, training, evaluation, troubleshooting
-- [docs/REPORT.md](docs/REPORT.md): features, issues and resolutions, industry expectations, testing, limitations
+- [docs/REPORT.md](docs/REPORT.md) ([PDF](docs/REPORT.pdf)): features, issues and resolutions, industry expectations, testing, limitations
 - [docs/ASSIGNMENT.md](docs/ASSIGNMENT.md): the assignment handout
 
 ## Licence and use
